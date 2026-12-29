@@ -131,6 +131,8 @@ export class Engine {
   eauVue() { if (!this.mObjs.length || this.solMire) return true; const f = this.mFr ||= new THREE.Frustum(); f.setFromProjectionMatrix((this.mPM ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse)); return this.mObjs.some(o => o.visible && (!o.frustumCulled || !o.geometry?.attributes.position || f.intersectsObject(o))); }
   /** Définition la plus haute permise : au-delà d'un certain nombre de pixels à remplir, une grande fenêtre coûterait le double d'une petite. */
   plafond() { const b = this.q.pix; return Math.max(.8, Math.min(devicePixelRatio || 1, this.q.dpr, b ? Math.sqrt(b * 1e6 / (innerWidth * innerHeight)) : 9)); }
+  /** Définition en dessous de laquelle on ne descend jamais. */
+  plancher() { const mx = this.plafond(); return Math.min(mx, Math.max(.8, Math.min(this.q.min || 1, mx * .9))); }
   /** Le reflet ondule : on n'y dessine ni les petits objets, ni les passants, et seulement la moitié du feuillage. */
   trier(t) {
     const petit = [], feuilles = []; this.scene.traverse(o => { if (!o.isMesh || !o.geometry?.index || o.layers.mask === 2) return; if (o.userData.feuille) { feuilles.push(o); return; } if (o.userData.feuille === false) return; if (o.isSkinnedMesh && o.parent?.parent?.userData.chatte && o.material.transparent) return; if (!o.isInstancedMesh && o.parent?.type !== 'LOD' && !(o.isSkinnedMesh && !o.parent?.parent?.userData.chatte)) return; const g = o.geometry; g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius < 2.2) petit.push(o); }); this.mTri = { t, s: this.mObjs.length, petit, feuilles };
@@ -153,7 +155,7 @@ export class Engine {
   /** Résolution adaptative. `lim` : le temps par image, en millisecondes, au-delà duquel on allège. Les à-coups isolés (chargement d'un quartier) ne comptent pas. */
   adapt(ms, lim = 20.5) {
     if (ms > 90) return; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 1500) return; const a = this.acc / this.cnt; this.acc = this.cnt = 0; const mx = this.plafond(); let d = this.dpr;
-    const bas = Math.min(mx, Math.max(.8, Math.min(this.q.min || 1, mx * .9))); this.slow = a > lim && d <= bas + .02 ? (this.slow || 0) + 1 : 0; if (a > lim) { d = Math.max(bas, d * .88); this.haut = 0; } else if (a < lim * .84 && d < mx && (this.essais || 0) < 2 && (this.haut = (this.haut || 0) + 1) > 6) { this.essais = (this.essais || 0) + 1; d = Math.min(mx, d * 1.06); this.haut = 0; } if (Math.abs(d - this.dpr) > .02) { this.dpr = d; this.resize(); }
+    const bas = this.plancher(); this.slow = a > lim && d <= bas + .02 ? (this.slow || 0) + 1 : 0; if (a > lim) { d = Math.max(bas, d * .88); this.haut = 0; } else if (a < lim * .84 && d < mx && (this.essais || 0) < 2 && (this.haut = (this.haut || 0) + 1) > 6) { this.essais = (this.essais || 0) + 1; d = Math.min(mx, d * 1.06); this.haut = 0; } if (Math.abs(d - this.dpr) > .02) { this.dpr = d; this.resize(); }
   }
   /** Combien de vraies lampes à la fois. À changer seulement pendant un chargement : tous les programmes en dépendent. */
   lampes(n) { this.nL = n; this.pool.forEach((s, i) => { s.p.visible = i < n; if (i >= n) { s.lamp = null; s.k = 0; } }); }
