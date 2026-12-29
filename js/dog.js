@@ -210,6 +210,7 @@ export class Dog {
     this.ears.forEach(e => { const u = e.userData, tw = this.earT > 0 && u.e > 0 ? Math.sin(this.earT * 40) * .22 : 0; e.rotation.set(u.rx - run * .5 - (this.angry || 0) * .7 + (this.listen || 0) * .12, u.ry + (this.listen || 0) * u.e * .25 * Math.sin(t * 5), u.rz - u.e * ((this.angry || 0) * .45) + tw); });
   }
   update(dt) {
+    if (this.spec.dog && (this.pelT = (this.pelT || 0) - dt) < 0) { this.pelT = .3; const d = this.pos.distanceTo(OEIL), n = d > 26 ? 99 : d > 13 ? 3 : d > 7 ? 2 : 1; if (n !== this.pelN) this.setShells(this.pelN = n); }
     this.t += dt; const sp = this.speed; const stride = this.stride = clamp(.13 + sp * .062, .13, .42) * (this.spec.dog ? 1.7 : 1) * (this.spec.hy / .24); this.phase = (this.phase + dt * sp / (stride * 1.75)) % 1;
     const m = this.mode; this.sit = damp(this.sit, m === 'sit' && sp < .1 ? 1 : 0, 7, dt); this.lie = damp(this.lie, m === 'lie' && sp < .1 ? 1 : 0, 4, dt);
     if (this.sit < .002) this.sit = 0; if (this.lie < .002) this.lie = 0;
@@ -222,6 +223,8 @@ export class Dog {
   }
   setShells(n) { this.shells.forEach((m, i) => { m.visible = i === 0 || i % n === 0; }); }
 }
+/** Où se trouve l'œil : de loin, un chien se contente de moins de couches de poils. */
+export const OEIL = V(0, 0, 0);
 const T1 = V(0, 0, 0), T2 = V(0, 0, 0), T3 = V(0, 0, 0), X = V(1, 0, 0), QA = Q(), EU = new THREE.Euler();
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dist = (a, b) => Math.hypot(...sub(a, b));
 function ik(A, F, l1, l2, bend) { // deux os ; F est ramenée à portée si besoin

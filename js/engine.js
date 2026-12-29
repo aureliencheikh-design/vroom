@@ -9,6 +9,7 @@ import { Post } from './post.js';
       shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( px.x, 0. ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0., px.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + px, shadowCoord.z ), f.x ), f.y );
     ` + s.slice(b); }
 import { viser } from './trees.js';
+import { Loin } from './loin.js';
 import { U, noiseTex, glowTex, clamp, damp, lerp, smooth, rng } from './util.js';
 
 export const SUN = new THREE.Vector3(-.82, .1, -.46).normalize(); // lueur du couchant, au nord-ouest
@@ -67,9 +68,9 @@ export class Engine {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#2f415f', .0078);
     this.cam = new THREE.PerspectiveCamera(52, 1, .06, 1400); this.cam.layers.enable(1); this.scene.add(this.cam);
-    this.fogU = { fogColor: { value: this.scene.fog.color }, fogDensity: { value: 0 } }; this.shU = { tSh: { value: null }, mSh: { value: new THREE.Matrix4() } }; this.sky(); this.lights(); this.mirror(); this.post = new Post(this.r, { samples: q.msaa, ao: q.ao }); this.final = this.post.end; this.pool = []; this.lamps = []; this.ind = 0; this.setTime(.6, true);
+    this.fogU = { fogColor: { value: this.scene.fog.color }, fogDensity: { value: 0 } }; this.shU = { tSh: { value: null }, mSh: { value: new THREE.Matrix4() } }; this.sky(); this.lights(); this.mirror(); this.post = new Post(this.r, { samples: q.msaa, ao: q.ao }); this.final = this.post.end; this.loin = new Loin(this.scene); this.pool = []; this.lamps = []; this.ind = 0; this.setTime(.6, true);
     for (let i = 0; i < 5; i++) { const p = new THREE.PointLight('#ffb35c', 0, 15, 1.7); this.pool.push({ p, lamp: null, k: 0 }); this.scene.add(p); }
-    this.dpr = Math.min(devicePixelRatio || 1, q.dpr); this.resize();
+    this.dpr = this.plafond(); this.resize();
   }
   sky() {
     this.skyU = { uT: U.time, uZen: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: SUN.clone() }, uCloud: { value: .5 }, uStars: { value: 1 }, uDisc: { value: 1 }, uMoon: { value: 1 }, tN: { value: noiseTex } };
@@ -117,7 +118,7 @@ export class Engine {
     this.mU = { tMir: { value: this.mRT.texture }, uMir: { value: this.mMat }, uHas: { value: n ? 1 : 0 } }; this.mObjs = []; this.mY = 0; this.mOn = false;
   }
   renderMirror() {
-    if (!this.q.mirror || !this.mOn) { this.mTour = 1; return; } const net = this.mRT.width; if (net !== this.mNet) { this.mNet = net; this.mTour = 1; } const C = this.cam, L = this.mVu ||= { p: C.position.clone(), q: C.quaternion.clone() }; if (L.p.distanceToSquared(C.position) > .16 || Math.abs(L.q.dot(C.quaternion)) < .9988) this.mTour = 1; if (this.affiche ? this.tic % 4 !== 1 : (this.mTour = !this.mTour)) return; L.p.copy(C.position); L.q.copy(C.quaternion); /* une image sur deux suffit au reflet */ const c = this.cam, m = this.mCam, y = this.mY; if (c.position.y < y) return;
+    if (!this.q.mirror || !this.mOn) { this.mTour = 1; return; } const net = this.mRT.width; if (net !== this.mNet) { this.mNet = net; this.mTour = 1; } const C = this.cam, L = this.mVu ||= { p: C.position.clone(), q: C.quaternion.clone() }; if (L.p.distanceToSquared(C.position) > .16 || Math.abs(L.q.dot(C.quaternion)) < .9988) this.mTour = 1; if (this.tic % 2 || !this.mTour && this.tic % 4) return; if (!this.eauVue()) return; this.mTour = 0; L.p.copy(C.position); L.q.copy(C.quaternion); /* une image sur deux suffit au reflet */ const c = this.cam, m = this.mCam, y = this.mY; if (c.position.y < y) return;
     m.copy(c, false); m.layers.set(0); m.userData = { mirror: true }; const f = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion).add(c.position), up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
     m.position.set(c.position.x, 2 * y - c.position.y, c.position.z); f.y = 2 * y - f.y; m.up.set(-up.x, up.y, -up.z); m.lookAt(f); m.updateMatrixWorld(); m.projectionMatrix.copy(c.projectionMatrix);
     this.mMat.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
@@ -126,11 +127,15 @@ export class Engine {
     this.mFait = 1; this.mU.tMir.value = noiseTex; for (const o of this.mObjs) o.visible = false; const T = performance.now(); if (!this.mTri || T - this.mTri.t > 1500 || this.mTri.s !== this.mObjs.length) this.trier(T); const cache = this.mTri.petit.filter(o => o.visible); for (const o of cache) o.visible = false; for (const o of this.mTri.feuilles) o.geometry.setDrawRange(0, Math.floor(o.geometry.index.count / 6) * 3); const sh = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false;
     this.r.setRenderTarget(this.mRT); this.r.clear(); this.r.render(this.scene, m); this.r.setRenderTarget(null); this.r.shadowMap.autoUpdate = sh; this.mU.tMir.value = this.mRT.texture; for (const o of this.mObjs) o.visible = true; for (const o of cache) o.visible = true; for (const o of this.mTri.feuilles) o.geometry.setDrawRange(0, Infinity);
   }
+  /** Y a-t-il de l'eau (ou un sol mouillé) dans le champ ? Sinon, inutile de calculer un reflet. */
+  eauVue() { if (!this.mObjs.length || this.solMire) return true; const f = this.mFr ||= new THREE.Frustum(); f.setFromProjectionMatrix((this.mPM ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse)); return this.mObjs.some(o => o.visible && (!o.frustumCulled || !o.geometry?.attributes.position || f.intersectsObject(o))); }
+  /** Définition la plus haute permise : au-delà d'un certain nombre de pixels à remplir, une grande fenêtre coûterait le double d'une petite. */
+  plafond() { const b = this.q.pix; return Math.max(.8, Math.min(devicePixelRatio || 1, this.q.dpr, b ? Math.sqrt(b * 1e6 / (innerWidth * innerHeight)) : 9)); }
   /** Le reflet ondule : on n'y dessine ni les petits objets, ni les passants, et seulement la moitié du feuillage. */
   trier(t) {
-    const petit = [], feuilles = []; this.scene.traverse(o => { if (!o.isMesh || !o.geometry?.index || o.layers.mask === 2) return; if (o.userData.feuille) { feuilles.push(o); return; } if (o.userData.feuille === false) return; if (!o.isInstancedMesh && o.parent?.type !== 'LOD' && !(o.isSkinnedMesh && !o.parent?.parent?.userData.chatte)) return; const g = o.geometry; g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius < 1.6) petit.push(o); }); this.mTri = { t, s: this.mObjs.length, petit, feuilles };
+    const petit = [], feuilles = []; this.scene.traverse(o => { if (!o.isMesh || !o.geometry?.index || o.layers.mask === 2) return; if (o.userData.feuille) { feuilles.push(o); return; } if (o.userData.feuille === false) return; if (o.isSkinnedMesh && o.parent?.parent?.userData.chatte && o.material.transparent) return; if (!o.isInstancedMesh && o.parent?.type !== 'LOD' && !(o.isSkinnedMesh && !o.parent?.parent?.userData.chatte)) return; const g = o.geometry; g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius < 2.2) petit.push(o); }); this.mTri = { t, s: this.mObjs.length, petit, feuilles };
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 66 : 52; this.cam.updateProjectionMatrix(); }
+  resize() { const w = innerWidth, h = innerHeight; this.dpr = this.taille && this.taille !== w * h ? this.plafond() : Math.min(this.dpr, this.plafond()); this.taille = w * h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 66 : 52; this.cam.updateProjectionMatrix(); }
   updateLamps(p, dt) { // les réverbères les plus proches deviennent de vraies lumières
     const n = this.lamps.filter(l => l.on !== false).map(l => [l, l.pos.distanceToSquared(p) / (l.pri || 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.pool.length).map(a => a[0]);
     for (const s of this.pool) { if (s.lamp && !n.includes(s.lamp)) { s.k -= dt * 3; if (s.k <= 0) { s.lamp = null; s.k = 0; } } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3); }
@@ -141,17 +146,18 @@ export class Engine {
     const k = this.key, s = this.shR * 4 / this.q.shadow; const x = Math.round(p.x / s) * s, z = Math.round(p.z / s) * s, y = Math.round(p.y / s) * s; k.target.position.set(x, y, z); k.position.set(x, y, z).addScaledVector(this.keyDir || MOON, 70);
   }
   render(dt) {
-    /* à l'accueil rien ne va vite : ombres et reflet se partagent quatre images au lieu de deux */ if (this.affiche) { this.tic = (this.tic || 0) + 1; }
-    viser(this.cam); this.arbres?.(this.cam.position); this.r.info.reset(); const sm = this.key.shadow; this.shU.tSh.value = sm.map?.texture || noiseTex; this.shU.mSh.value = sm.matrix; this.dome.position.copy(this.cam.position); this.mFait = 0; this.renderMirror(); { const p = this.key.position, o = this.omP ||= p.clone().set(0, 0, 0), S = this.r.shadowMap; /* les ombres se redessinent une image sur deux, celle où le reflet se repose */ this.omT = !this.key.shadow.map || (this.affiche ? this.tic % 4 === 3 : !this.omT || (this.mOn && this.q.mirror && !this.mFait)) || p.distanceToSquared(o) > .5; S.autoUpdate = false; S.needsUpdate = this.omT; if (this.omT) o.copy(p); } this.end = this.post.end.uniforms; this.end.uExp.value = this.expNow; this.end.uT.value = U.time.value % 100;
+    this.tic = (this.tic || 0) + 1; /* ombres une image sur deux, reflet une sur quatre, jamais les deux ensemble : chaque image coûte à peu près pareil */
+    this.loin.bias = this.affiche ? 3.2 : 1; this.loin.update(this.cam, dt); viser(this.cam); this.arbres?.(this.cam.position); this.r.info.reset(); const sm = this.key.shadow; this.shU.tSh.value = sm.map?.texture || noiseTex; this.shU.mSh.value = sm.matrix; this.dome.position.copy(this.cam.position); this.mFait = 0; this.renderMirror(); { const p = this.key.position, o = this.omP ||= p.clone().set(0, 0, 0), S = this.r.shadowMap; /* les ombres se redessinent une image sur deux, celle où le reflet se repose */ this.omT = !this.key.shadow.map || this.tic % (this.affiche ? 4 : 2) === 1 || p.distanceToSquared(o) > .5; S.autoUpdate = false; S.needsUpdate = this.omT; if (this.omT) o.copy(p); } this.end = this.post.end.uniforms; this.end.uExp.value = this.expNow; this.end.uT.value = U.time.value % 100;
     this.post.render(this.scene, this.cam, { sun: this.keyDir, sunK: clamp(this.key.intensity * .3) * .8, raySun: this.T < .47 ? this.skyU.uSunD.value : MOON, rayK: (this.T < .47 ? lerp(1, .5, smooth(.2, .47, this.T)) : .32 * smooth(.55, .8, this.T)) * (1 - this.ind * .4) });
   }
   /** Résolution adaptative. `lim` : le temps par image, en millisecondes, au-delà duquel on allège. Les à-coups isolés (chargement d'un quartier) ne comptent pas. */
   adapt(ms, lim = 20.5) {
-    if (ms > 90) return; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 1500) return; const a = this.acc / this.cnt; this.acc = this.cnt = 0; const mx = Math.min(devicePixelRatio || 1, this.q.dpr); let d = this.dpr;
-    const bas = Math.min(mx, this.q.min || 1); this.slow = a > lim && d <= bas + .02 ? (this.slow || 0) + 1 : 0; if (a > lim) { d = Math.max(bas, d * .88); this.haut = 0; } else if (a < lim * .84 && d < mx && (this.essais || 0) < 2 && (this.haut = (this.haut || 0) + 1) > 6) { this.essais = (this.essais || 0) + 1; d = Math.min(mx, d * 1.06); this.haut = 0; } if (Math.abs(d - this.dpr) > .02) { this.dpr = d; this.resize(); }
+    if (ms > 90) return; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 1500) return; const a = this.acc / this.cnt; this.acc = this.cnt = 0; const mx = this.plafond(); let d = this.dpr;
+    const bas = Math.min(mx, Math.max(.8, Math.min(this.q.min || 1, mx * .9))); this.slow = a > lim && d <= bas + .02 ? (this.slow || 0) + 1 : 0; if (a > lim) { d = Math.max(bas, d * .88); this.haut = 0; } else if (a < lim * .84 && d < mx && (this.essais || 0) < 2 && (this.haut = (this.haut || 0) + 1) > 6) { this.essais = (this.essais || 0) + 1; d = Math.min(mx, d * 1.06); this.haut = 0; } if (Math.abs(d - this.dpr) > .02) { this.dpr = d; this.resize(); }
   }
+  simplifie(ms) { this.scene.updateMatrixWorld(); this.cam.updateMatrixWorld(); this.loin.avance(this.cam, ms); }
   /** Prépare tous les programmes de la carte graphique pendant l'écran de chargement : sinon chaque nouvel objet donne un à-coup. */
-  async chauffe() { const r = this.r, t = r.getRenderTarget(), M = [], fini = performance.now() + 6000; r.setRenderTarget(this.post.main); try { r.compile(this.scene, this.cam).forEach(m => { const p = r.properties.get(m).currentProgram; if (p) M.push(p); }); } catch (e) { console.warn('programmes', e.message); } r.setRenderTarget(t); while (M.length && performance.now() < fini) { try { while (M.length && M[M.length - 1].isReady()) M.pop(); } catch { M.pop(); } if (M.length) await new Promise(f => setTimeout(f, 12)); } }
+  async chauffe() { this.simplifie(500); const r = this.r, t = r.getRenderTarget(), M = [], fini = performance.now() + 6000; r.setRenderTarget(this.post.main); try { r.compile(this.scene, this.cam).forEach(m => { const p = r.properties.get(m).currentProgram; if (p) M.push(p); }); } catch (e) { console.warn('programmes', e.message); } r.setRenderTarget(t); while (M.length && performance.now() < fini) { try { while (M.length && M[M.length - 1].isReady()) M.pop(); } catch { M.pop(); } if (M.length) await new Promise(f => setTimeout(f, 12)); } }
 }
 
 // ---- Halos (billboards additifs) regroupés

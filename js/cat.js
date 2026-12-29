@@ -107,7 +107,7 @@ export class Cat {
     this.tail = Array.from({ length: 6 }, () => [0, 0]); this.pose(0);
   }
   paint() {}
-  setShells(n) { this.flat = n > 2; this.u.uSoft.value = this.flat ? .5 : .05; this.hairK = n > 2 ? .35 : n > 1.3 ? .65 : 1; if (this.u.uSW) this.u.uSW.value = .00030 / Math.sqrt(this.hairK); this.shells = Math.max(6, Math.round(20 / n)); }
+  setShells(n) { this.flat = n > 2; this.u.uSoft.value = this.flat ? .5 : .05; this.hairK = n > 2 ? .35 : n > 1.5 ? .52 : n > 1.3 ? .65 : 1; if (this.u.uSW) this.u.uSW.value = .00030 / Math.sqrt(this.hairK); this.shells = Math.max(6, Math.round(20 / n)); }
   meow() { this.meowT = .75; }
   /** Une syllabe : la gueule s'ouvre et se referme en d secondes, k = ampleur. */
   say(d, k = .8) { this.sy = { t: 0, d: Math.max(.09, d), k }; }
