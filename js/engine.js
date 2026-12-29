@@ -137,9 +137,9 @@ export class Engine {
   }
   resize() { const w = innerWidth, h = innerHeight; this.dpr = this.taille && this.taille !== w * h ? this.plafond() : Math.min(this.dpr, this.plafond()); this.taille = w * h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 66 : 52; this.cam.updateProjectionMatrix(); }
   updateLamps(p, dt) { // les réverbères les plus proches deviennent de vraies lumières
-    const n = this.lamps.filter(l => l.on !== false).map(l => [l, l.pos.distanceToSquared(p) / (l.pri || 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.pool.length).map(a => a[0]);
+    const n = this.lamps.filter(l => l.on !== false).map(l => [l, l.pos.distanceToSquared(p) / (l.pri || 1)]).sort((a, b) => a[1] - b[1]).slice(0, this.nL || 5).map(a => a[0]);
     for (const s of this.pool) { if (s.lamp && !n.includes(s.lamp)) { s.k -= dt * 3; if (s.k <= 0) { s.lamp = null; s.k = 0; } } else if (s.lamp) s.k = Math.min(1, s.k + dt * 3); }
-    for (const l of n) if (!this.pool.some(s => s.lamp === l)) { const f = this.pool.find(s => !s.lamp); if (f) { f.lamp = l; f.k = 0; } }
+    for (const l of n) if (!this.pool.some(s => s.lamp === l)) { const f = this.pool.find((s, i) => !s.lamp && i < (this.nL || 5)); if (f) { f.lamp = l; f.k = 0; } }
     for (const s of this.pool) { const l = s.lamp; if (!l) { s.p.intensity = 0; continue; } s.p.position.copy(l.pos); s.p.color.set(l.color); s.p.distance = l.range || 14; const fl = l.flicker ? (.75 + .25 * Math.sin(U.time.value * 31 + l.pos.x) * Math.sin(U.time.value * 13)) : 1; s.p.intensity = (l.i || 14) * s.k * fl * (l.pri ? 1 : U.lamp.value); }
   }
   follow(p) { // l'ombre portée suit le joueur, calée sur la grille de texels
@@ -155,9 +155,11 @@ export class Engine {
     if (ms > 90) return; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 1500) return; const a = this.acc / this.cnt; this.acc = this.cnt = 0; const mx = this.plafond(); let d = this.dpr;
     const bas = Math.min(mx, Math.max(.8, Math.min(this.q.min || 1, mx * .9))); this.slow = a > lim && d <= bas + .02 ? (this.slow || 0) + 1 : 0; if (a > lim) { d = Math.max(bas, d * .88); this.haut = 0; } else if (a < lim * .84 && d < mx && (this.essais || 0) < 2 && (this.haut = (this.haut || 0) + 1) > 6) { this.essais = (this.essais || 0) + 1; d = Math.min(mx, d * 1.06); this.haut = 0; } if (Math.abs(d - this.dpr) > .02) { this.dpr = d; this.resize(); }
   }
+  /** Combien de vraies lampes à la fois. À changer seulement pendant un chargement : tous les programmes en dépendent. */
+  lampes(n) { this.nL = n; this.pool.forEach((s, i) => { s.p.visible = i < n; if (i >= n) { s.lamp = null; s.k = 0; } }); }
   simplifie(ms) { this.scene.updateMatrixWorld(); this.cam.updateMatrixWorld(); this.loin.avance(this.cam, ms); }
   /** Prépare tous les programmes de la carte graphique pendant l'écran de chargement : sinon chaque nouvel objet donne un à-coup. */
-  async chauffe() { this.simplifie(500); const r = this.r, t = r.getRenderTarget(), M = [], fini = performance.now() + 6000; r.setRenderTarget(this.post.main); try { r.compile(this.scene, this.cam).forEach(m => { const p = r.properties.get(m).currentProgram; if (p) M.push(p); }); } catch (e) { console.warn('programmes', e.message); } r.setRenderTarget(t); while (M.length && performance.now() < fini) { try { while (M.length && M[M.length - 1].isReady()) M.pop(); } catch { M.pop(); } if (M.length) await new Promise(f => setTimeout(f, 12)); } }
+  async chauffe() { this.lampes(5); this.simplifie(500); const r = this.r, t = r.getRenderTarget(), M = [], fini = performance.now() + 6000; r.setRenderTarget(this.post.main); try { r.compile(this.scene, this.cam).forEach(m => { const p = r.properties.get(m).currentProgram; if (p) M.push(p); }); } catch (e) { console.warn('programmes', e.message); } r.setRenderTarget(t); while (M.length && performance.now() < fini) { try { while (M.length && M[M.length - 1].isReady()) M.pop(); } catch { M.pop(); } if (M.length) await new Promise(f => setTimeout(f, 12)); } }
 }
 
 // ---- Halos (billboards additifs) regroupés
