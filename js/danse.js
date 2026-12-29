@@ -1,0 +1,47 @@
+// Le duel de danse chez Riton : on appuie en rythme, les deux chattes sautent d'une dalle à l'autre.
+// Le temps vient de la musique elle-même (club.mp3, 124 à la minute), pas d'une horloge à part.
+import { clamp, damp, TAU } from './util.js';
+const B = 60 / 124, TOUCH = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches, COUL = ['#ff3b6b', '#35d0ff', '#ffd23a', '#6dff7a'], TOURNE = [Math.PI / 2, 0, Math.PI, -Math.PI / 2];
+const CLES = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW: 2, ArrowRight: 3, KeyD: 3 }, MANETTE = [[14, 2], [13, 0], [12, 3], [15, 1]];
+// Des phrases de quatre temps, en demi-temps.
+const FACILE = [[0, 2, 4, 6], [0, 2, 4], [0, 4, 6], [0, 2, 6]], MOYEN = [[0, 2, 3, 4, 6], [0, 2, 4, 5, 6], [0, 3, 4, 6], [0, 2, 4, 6, 7]], CORSE = [[0, 1, 2, 4, 6, 7], [0, 2, 3, 4, 5, 6], [0, 1, 3, 4, 6], [0, 2, 3, 5, 6, 7], [0, 3, 6, 7]];
+
+/** La partition : { t (en temps), v (voie), a (1 = c'est Riton qui montre) }. */
+export function partition(graine = 1) {
+  let s = graine * 7919 + 13; const R = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, L = []; let v = 0; const mes = (b, m, a) => m.map(d => { let n; do n = R() * 4 | 0; while (n === v); v = n; L.push({ t: b * 4 + d / 2, v, a }); return n; });
+  for (let q = 0; q < 2; q++) { const P = q ? MOYEN : FACILE, ms = [P[R() * P.length | 0], P[R() * P.length | 0]], b = q * 4, V = ms.map((m, i) => mes(b + i, m, 1)); ms.forEach((m, i) => m.forEach((d, k) => L.push({ t: (b + 2 + i) * 4 + d / 2, v: V[i][k], a: 0 }))); v = V[1][V[1].length - 1]; } // il montre deux mesures, on les refait
+  for (let i = 0; i < 8; i++) mes(8 + i, i === 7 ? [0, 2, 4] : i % 4 === 3 ? MOYEN[R() * 4 | 0] : CORSE[R() * CORSE.length | 0], 0); return L;
+}
+
+export function duel(g, { dalles, lit, z, essai = 0 }) {
+  return new Promise(res => {
+    const L = partition(1 + essai).map(n => ({ ...n, f: 0 })), fin = Math.max(...L.map(n => n.t)) + 3, W = 320, cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.id = 'danse'; document.body.append(cv); document.body.classList.add('duel'); const l0 = g.lock; g.lock = true;
+    const mus = () => { const s = g.snd, o = s.live; return s.on && s.ctx.state === 'running' && o?.n === 'club' && o.t0 ? s.ctx.currentTime - o.t0 - (s.ctx.outputLatency || 0) : null; }; let loc = 0, base = null, sans = 0, T = -5, amb = .5, serie = 0, max = 0, bien = 0, parf = 0, rate = 0, juge = ['', 0, '#fff'], over = 0, flash = [0, 0, 0, 0], pad = [], but = L.filter(n => !n.a).length, aff = .5;
+    const a = g.cat, b = g.mate, pos = { a: 0, b: 3 }, place = (c, i, s) => ({ x: dalles[i].x + (c === a ? -.16 : .16) * s, y: .25, z: dalles[i].z }); const saute = (c, i) => { const p = place(c, i, 1); c.ground = false; c.mode = 'stand'; c.jump = { a: c.pos.clone(), b: c.pos.clone().set(p.x, p.y, p.z), t: 0, T: .27, h: .42 }; c.face0 = Math.atan2(p.x - c.pos.x, p.z - c.pos.z + .001); };
+    const bs = b.script; b.script = dt => g.moveCat(b, 0, 0, 0, dt); a.hold = true; g.place(a, dalles[0].x - .16, dalles[0].z, Math.PI, .3); g.place(b, dalles[3].x + .16, dalles[3].z, Math.PI, .3); a.face = b.face = Math.PI;
+    const boutons = TOUCH ? COUL.map((c, i) => { const q = document.createElement('button'); q.className = 'dn'; q.style.setProperty('--c', c); q.textContent = ['◀', '▼', '▲', '▶'][i]; q.addEventListener('pointerdown', e => { e.preventDefault(); tape(i); }); document.body.append(q); q.style.left = `calc(50% + ${(i - 1.5) * 84 - 38}px)`; return q; }) : [];
+    const touche = e => { const i = CLES[e.code]; if (i === undefined || e.repeat || g.state !== 'play') return; e.preventDefault(); e.stopPropagation(); tape(i); }; addEventListener('keydown', touche, true);
+    const tape = i => { flash[i] = 1; g.snd.tone([440, 554, 659, 880][i], .06, .05, 'triangle'); let m = null, d = .32; for (const n of L) if (!n.a && !n.f && n.v === i) { const e = Math.abs(n.t - T) * B; if (e < d) { d = e; m = n; } } if (!m || d > .17) { if (T > 7.5) { serie = 0; amb -= .012; } return; } m.f = 1; const p = d < .075; p ? parf++ : bien++; serie++; max = Math.max(max, serie); amb = Math.min(1, amb + (p ? .026 : .016)); juge = [p ? 'Parfait' : 'Bien', 1, p ? '#ffe27a' : '#9fe8ff']; g.pad.rumble?.(.25, .15, 50); danse(i); };
+    const danse = i => { const n = serie, j = (i + 2) % 4; saute(a, i); lit(i, 1); g.wait(.2).then(() => lit(i, 0)); g.wait(.07).then(() => { if (!over) { saute(b, j); lit(j, .5); g.wait(.2).then(() => lit(j, 0)); } }); pos.a = i; pos.b = j; if (n && n % 16 === 0) { a.happy = b.happy = true; g.wait(1.2).then(() => { a.happy = b.happy = false; }); } };
+    let an = 0; const t0 = g.shotF; g.shotF = dt => { an += dt; const k = Math.sin(an * .32) * .5, p = Math.max(0, Math.cos(T * TAU)) ** 3 * .05; g.camP.set(Math.sin(k) * 4.4 - .5, 1.62 - p, z + Math.cos(k) * 3.7 + .7); g.look.set(.62, .52, z - .9); };
+    const dessine = () => {
+      const H = Math.min(innerHeight * .8, 620), dp = Math.min(2, devicePixelRatio || 1); if (cv.height !== Math.round(H * dp)) { cv.width = W * dp; cv.height = H * dp; cv.style.height = H + 'px'; } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, W, H); const by = H - 74, vit = (by - 40) / 4.2, lx = i => 44 + i * 77;
+      x.fillStyle = 'rgba(10,8,22,.62)'; x.beginPath(); x.roundRect(4, 4, W - 8, H - 8, 16); x.fill(); for (let i = 0; i < 4; i++) { const gr = x.createLinearGradient(0, by, 0, 60); gr.addColorStop(0, COUL[i] + '55'); gr.addColorStop(1, COUL[i] + '00'); x.globalAlpha = .35 + flash[i] * .65; x.fillStyle = gr; x.fillRect(lx(i) - 32, 60, 64, by - 60); x.globalAlpha = 1; }
+      const f = (i, X, Y, s, c, plein, al = 1) => { x.save(); x.globalAlpha = al; x.translate(X, Y); x.rotate(TOURNE[i]); x.beginPath(); x.moveTo(0, s); x.lineTo(s * .92, 0); x.lineTo(s * .4, 0); x.lineTo(s * .4, -s * .82); x.lineTo(-s * .4, -s * .82); x.lineTo(-s * .4, 0); x.lineTo(-s * .92, 0); x.closePath(); x.lineJoin = 'round'; if (plein) { x.fillStyle = c; x.fill(); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; } else { x.strokeStyle = c; x.lineWidth = 3.5; } x.stroke(); x.restore(); };
+      const pu = 1 + .09 * Math.max(0, Math.cos(T * TAU)) ** 4; for (let i = 0; i < 4; i++) { f(i, lx(i), by, 25 * pu + flash[i] * 5, flash[i] > .1 ? '#fff' : COUL[i], flash[i] > .5, .95); x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '600 13px Jost,sans-serif'; x.textAlign = 'center'; if (!TOUCH) x.fillText((g.pad.on ? ['X', 'A', 'Y', 'B'] : ['Q', 'S', 'Z', 'D'])[i], lx(i), H - 22); }
+      for (const n of L) { const d = n.t - T; if (d > 4.4 || d < -.5 || n.f) continue; const Y = by - d * vit; if (Y < 58) continue; f(n.v, lx(n.v), Y, 23, n.a ? '#8d8aa0' : COUL[n.v], !n.a || 1, clamp((Y - 58) / 40) * (n.a ? .6 : 1)); }
+      x.font = '600 15px Jost,sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.fillText('Ambiance', 20, 30); x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); x.roundRect(98, 19, 200, 12, 6); x.fill(); x.fillStyle = aff > .5 ? '#6dff7a' : '#ff5a5a'; x.beginPath(); x.roundRect(98, 19, Math.max(12, 200 * aff), 12, 6); x.fill(); x.fillStyle = '#fff'; x.fillRect(197, 15, 2, 20); x.textAlign = 'center';
+      if (juge[1] > 0) { x.globalAlpha = Math.min(1, juge[1] * 2); x.fillStyle = juge[2]; x.font = `700 ${26 + juge[1] * 6}px Jost,sans-serif`; x.fillText(juge[0], W / 2, by - 92); x.globalAlpha = 1; } if (serie > 3) { x.fillStyle = '#fff'; x.font = '700 40px Jost,sans-serif'; x.fillText(serie, W / 2, by - 128); }
+      const m = T < 0 ? String(Math.min(4, Math.ceil(-T))) : L.some(n => n.a && n.t >= T - .5 && n.t - T < 4) ? 'Riton montre' : T < 32 ? 'À toi !' : T < 36 ? 'Tout le monde !' : ''; if (m) { x.fillStyle = m === 'À toi !' || m[0] === 'T' ? '#ffe27a' : 'rgba(255,255,255,.8)'; x.font = '600 19px Jost,sans-serif'; x.fillText(m, W / 2, 54); }
+    };
+    const range = () => { over = 1; cv.remove(); boutons.forEach(q => q.remove()); removeEventListener('keydown', touche, true); document.body.classList.remove('duel'); g.danse = 0; b.script = bs; a.hold = false; a.face = b.face = null; a.happy = b.happy = false; g.lock = l0; g.shotF = null; for (let i = 0; i < 4; i++) lit(i, 0); }; g.danse = { stop: range }; // rangé sans résultat quand on quitte en plein duel
+    const finit = () => { range(); const n = (parf + bien * .6) / but; res({ gagne: amb >= .5, note: n > .92 ? 'S' : n > .78 ? 'A' : n > .55 ? 'B' : 'C', max, parf, bien, rate }); };
+    g.anims.push(dt => {
+      if (over) return true; if (g.state !== 'play') return false; loc += dt; const m = mus(); if (m != null) { const r = m / B; if (base == null) base = Math.ceil((r + 4) / 4) * 4; else if (sans) base = Math.round(r - T); sans = 0; T = r - base; } else { if (base == null) { base = 0; T = -5; } sans = 1; T += dt / B; }
+      const P = g.pad.get?.(); if (P) MANETTE.forEach((q, i) => { const on = q.some(k => P.buttons[k]?.pressed); if (on && !pad[i]) tape(i); pad[i] = on; });
+      for (let i = 0; i < 4; i++) flash[i] = Math.max(0, flash[i] - dt * 5); juge[1] = Math.max(0, juge[1] - dt * 1.7); aff = damp(aff, amb, 8, dt);
+      for (const n of L) if (!n.f) { if (n.a && T >= n.t) { n.f = 1; lit(n.v, .8); g.snd.pad(n.v); const v = n.v; g.wait(.2).then(() => lit(v, 0)); } else if (!n.a && g.auto && T >= n.t) { tape(n.v); } else if (!n.a && (T - n.t) * B > .19) { n.f = 2; rate++; serie = 0; amb = Math.max(.04, amb - .03); juge = ['Raté', 1, '#ff7a6a']; } }
+      dessine(); if (T > fin) { finit(); return true; }
+    });
+  });
+}

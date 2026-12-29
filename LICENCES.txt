@@ -1,0 +1,101 @@
+VROOM & CHLIBIDI : ressources et licences
+==========================================
+
+Histoire, textes, code du jeu et musique du jeu : créés pour ce jeu.
+
+Chats
+  Vroom, Chlibidi et la Sibylle partent du modèle « Ragdoll Cat » par lin-pycom,
+  https://github.com/lin-pycom/ragdoll-pet, licence CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/deed.fr). Modèle modifié : corps, tête, oreilles,
+  squelette, pelage, couleurs et animations refaits.
+  Le corps d'origine de ce modèle a été généré avec Hunyuan3D 2.0 (Tencent), dont la licence
+  communautaire a ses propres conditions, notamment dans l'Union européenne : à vérifier avant
+  tout usage commercial.
+
+Passants
+  Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox
+  (personnages, et mouvements captés sur des acteurs, compressés pour ce jeu)
+  Copyright (c) 2020 Microsoft. Licence MIT (texte ci-dessous).
+
+Arbres, foule, véhicules, mobilier urbain, intérieurs de boutiques, base du rendu
+  Adaptés de bike-lisbon, Copyright (c) 2026 drcollect. Licence MIT (texte ci-dessous).
+
+Textures
+  Poly Haven (https://polyhaven.com) et ambientCG (https://ambientcg.com), CC0 1.0.
+
+Plan de Paris (rues, immeubles, arbres, commerces, eau : assets/ville/)
+  Contient des données (c) les contributeurs d'OpenStreetMap, licence ODbL 1.0,
+  https://www.openstreetmap.org/copyright, distribuées par Overture Maps Foundation
+  (https://overturemaps.org). Lieux et commerces : Overture Maps, CDLA-Permissive-2.0.
+  Les fichiers de assets/ville/ sont une base de données dérivée, disponible sous ODbL 1.0.
+  Relief : Terrain Tiles, Mapzen et AWS Open Data (https://registry.opendata.aws/terrain-tiles/).
+
+Enseignes et marques
+  Les noms des commerces servent à se repérer dans la ville. Aucun logo n'est repris, les façades sont
+  redessinées. Les marques appartiennent à leurs propriétaires, qui n'ont aucun lien avec ce jeu.
+  Les répliques et les affiches sont des plaisanteries.
+
+Voix des chats (enregistrements de Freesound, découpés, accordés et mélangés)
+  TRNGLE, sons 368011, 368006 et 362652, CC BY 3.0.
+  ignotus, son 26104, CC BY 3.0.
+  secondbody, son 50357, CC BY 4.0.
+  klangstrand, son 213951, CC BY 4.0.
+  mudflea2 818088, felipeborges 559362, videog 149191, Zabuhailo 146968, CC0 1.0.
+
+Quartier Archereau
+  Façades et devantures redessinées d'après des photos de rue consultées sur Panoramax
+  (https://panoramax.fr : IGN, immergis et contributeurs, Licence Ouverte 2.0 et CC BY-SA 4.0).
+  Aucune de ces photos n'est intégrée au jeu.
+
+Voix de Vroom, de Chlibidi, des autres animaux et des animateurs de la radio (voix de synthèse, IA)
+  Qwen3-TTS 1.7B, Qwen Team (Alibaba), https://github.com/QwenLM/Qwen3-TTS, licence Apache 2.0.
+  Les voix ont été inventées à partir d'une description écrite : elles n'imitent personne.
+
+Chansons de la radio (musique et chant générés par IA)
+  Paroles écrites pour ce jeu. ACE-Step 1.5, https://github.com/ace-step/ACE-Step-1.5, licence MIT.
+
+Voix des passants (synthèse vocale : ce ne sont pas de vraies personnes)
+  Kyutai TTS 1.6B en_fr, Kyutai, https://huggingface.co/kyutai/tts-1.6b-en_fr, licence CC BY 4.0.
+  Voix de départ, https://huggingface.co/kyutai/tts-voices :
+    CML-TTS (livres audio du domaine public), licence CC BY 4.0 : 2216_1745, 1406_1028, 5790_4893,
+    2114_1656, 12977_10625, 7762_8734, 579_2548, 2154_2576, 7400_2928, 8128_7016, 296_1028.
+  Répliques coupées, mises au même volume et compressées pour le jeu.
+  Voix d'Aurélien : Chatterbox Multilingual, Resemble AI, https://github.com/resemble-ai/chatterbox, licence MIT,
+  à partir de trois voix CML-TTS (2114_1656, 1406_1028, 2223_1745, CC BY 4.0) et, pour la « voix 2 », de la voix
+  française de Voxtral TTS, Mistral AI, licence CC BY-NC 4.0 (usage non commercial).
+  Quelques répliques : Supertonic 3, Supertone Inc., https://github.com/supertone-inc/supertonic,
+  code sous licence MIT, modèle sous licence OpenRAIL-M.
+
+Musique
+  Jouée avec la banque de sons GeneralUser GS 2.0.3 de S. Christian Collins,
+  https://www.schristiancollins.com/generaluser.php, utilisation libre en création musicale.
+
+Bibliothèques
+  three.js, Copyright (c) 2010-2025 three.js authors. Licence MIT.
+  fflate, Copyright (c) 2023 Arjun Barrett. Licence MIT.
+  meshoptimizer, Copyright (c) 2016-2025 Arseny Kapoulkine. Licence MIT.
+
+Polices
+  Jost, Pacifico, Marcellus SC (SIL Open Font License 1.1), Permanent Marker (Apache 2.0),
+  servies par Google Fonts. Kalam (SIL Open Font License 1.1), dessinée dans une texture.
+
+---------------------------------------------------------------------------
+Licence MIT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

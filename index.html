@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vroom & Chlibidi</title>
+<meta name="description" content="Jeu d'aventure 3D dans le navigateur, en français, avec deux félines grises et rivales à diriger tour à tour. On explore librement un grand parc parisien, du coucher de soleil à la nuit, au milieu des promeneurs et de personnages étranges, on résout des énigmes en duo, on grimpe, on court, on se fait caresser, puis on traverse les rues mouillées jusqu'à la maison. Clavier, tactile ou manette Xbox. Proche de Stray. Mode Paris en liberté : 19e, 10e et 11e arrondissements d'après le vrai plan, carte, téléportation, quêtes secondaires, cafés et musées où entrer, chapeaux à gagner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Pacifico&family=Permanent+Marker&family=Marcellus+SC&family=Playfair+Display:wght@500;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Vue du jeu"></canvas>
+
+<div id="hud" hidden>
+  <div id="goal"><small>Objectif</small><p id="goalT"></p></div>
+  <div id="duo"><button id="bSwap" aria-label="Changer de chat"><canvas id="fV" width="180" height="180"></canvas><canvas id="fC" width="180" height="180"></canvas></button><div id="bond"><span id="bondT">Guerre froide</span><i><b id="bondB"></b></i><u id="rage" hidden aria-label="Colère de Vroom"><b></b></u></div><div id="envie" hidden aria-label="Envies"><i class="p"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5C5 6 3.2 8.2 3.2 10.6a4.8 4.8 0 0 0 9.6 0C12.8 8.2 11 6 8 1.5Z"/></svg></i><i class="c"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1c1.6 1.2 1.9 2.6 1.3 3.6 1.9.3 2.9 1.5 2.3 3 1.9.4 3 1.7 2.3 3.5 1.2.9.7 3-1.4 3H3.5c-2.1 0-2.6-2.1-1.4-3-.7-1.8.4-3.1 2.3-3.5-.5-2 1.2-2.8 2.5-3.1C8 3.9 8.4 2.6 8 1Z"/></svg></i></div></div>
+  <button id="bCahier" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h12a2 2 0 0 1 2 2V21H7a2 2 0 0 1-2-2zM5 19a2 2 0 0 1 2-2h12M9 7.5h6M9 11h4"/></svg><span>Carnet de bêtises</span><b></b><kbd>B</kbd><em></em></button>
+  <div id="mice"></div>
+  <div id="hint"></div>
+</div>
+<div id="mark"><i></i><span></span></div>
+<div id="prompt" hidden><kbd id="pk">E</kbd><span id="pt"></span></div>
+<div id="bark" aria-live="polite"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="talk" hidden><b id="who"></b><p id="line"></p></div>
+<button id="passer" type="button" hidden>Passer l’intro <kbd>M</kbd></button>
+<div id="card" aria-hidden="true"><h2></h2><p></p></div>
+<div id="mash" hidden><p></p><i><b></b></i></div>
+<div id="map" hidden><canvas id="mapC" width="960" height="830"></canvas><p id="mapT"></p><div class="row"><button id="mParis">Voir tout Paris</button><button id="mX">Fermer</button></div></div>
+<canvas id="radar" width="240" height="240" role="button" aria-label="Radar : ouvrir la carte"></canvas><p id="ici"><b></b><span></span></p>
+<div id="sard" aria-live="off"><svg viewBox="0 0 40 20" width="34" height="17" aria-hidden="true"><path d="M2 10C9 1 22 1 30 9l8-6-2 7 2 7-8-6C22 19 9 19 2 10Z" fill="#9fc4dc" stroke="#e8f4fb" stroke-width="1.4"/><circle cx="9" cy="9" r="1.5" fill="#101828"/></svg><b>0</b></div>
+<button id="jBtn" hidden aria-label="Lire le journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v9a1.5 1.5 0 0 1-3 0M7 8.5h7M7 12h3v4H7zM12.5 12H14M12.5 15.5H14"/></svg><b></b></button>
+<div id="mission" hidden><b></b><span></span><em></em></div>
+<div id="hot" hidden>On te poursuit</div>
+<div id="avis" hidden aria-live="polite"><i></i><i></i><i></i><i></i><i></i><span></span></div>
+<div id="toast" aria-live="polite"><b></b><span></span></div>
+<div id="rue"><b></b><span></span></div>
+<div id="sauve" aria-live="polite"></div>
+<div id="charge">Chargement</div>
+<div id="carte" hidden role="dialog" aria-modal="true" aria-label="Carte de Paris"><canvas id="carteC"></canvas>
+  <aside><h2>Où va-t-on ?</h2><p>Clique n’importe où : les chats y sont tout de suite.</p><input id="cQ" type="search" placeholder="Chercher un lieu" aria-label="Chercher un lieu" autocomplete="off" spellcheck="false"><div id="cList"></div></aside><div id="cFam" role="group" aria-label="Ce que montre la carte"></div>
+  <div class="ctl"><button id="cIn" aria-label="Zoomer">+</button><button id="cOut" aria-label="Dézoomer">−</button><button id="cX">Fermer</button></div></div>
+<div id="shop" hidden role="dialog" aria-modal="true" aria-labelledby="shopH"><div class="box"><h2 id="shopH">Chez Momo</h2><p>Chapelier pour chats depuis 1931. <b id="shopS"></b></p><div id="shopW" class="row"><button data-w="vroom">Vroom</button><button data-w="chlibidi">Chlibidi</button></div><div id="shopL"></div><div class="row end"><button id="shopX" class="big">Sortir</button></div></div></div>
+<div id="journal" hidden role="dialog" aria-modal="true" aria-labelledby="jT"><div class="une-p"><header><small id="jNo"></small><h1 id="jT">Le Chat Déchaîné</h1><small id="jHum"></small></header><p class="sous">Journal du quartier, paraissant quand elles veulent. Prix : deux sardines.</p><div id="jC"></div><button id="jX">Fermer le journal</button></div></div>
+<div id="fade"></div>
+
+<div id="touch" hidden><div id="stick"><i></i></div><div id="btns"><button data-k="flair">Flair</button><button data-k="feule">Pschh</button><button data-k="griffe">Griffe</button><button data-k="pique">Pique</button><button data-k="besoin">Envie</button><button data-k="meow">Miaou</button><button data-k="use">Agir</button><button data-k="jump">Saut</button></div><button id="tRadio" aria-label="Changer de station de radio">Radio</button><button id="tPause" aria-label="Pause">II</button><button id="tMap">Carte</button></div>
+
+<main id="title">
+  <div class="in">
+    <h1><span>Vroom</span> <i>&amp;</i> <span>Chlibidi</span></h1>
+    <p class="sub">Elles se détestent. Elles sont perdues aux Buttes-Chaumont. Il va falloir rentrer à deux.</p>
+    <div id="load"><i><b></b></i><p>Réveil des chats</p></div>
+    <nav id="menu" hidden>
+      <button id="bPlay" class="big">Jouer l'histoire</button>
+      <button id="bCont" class="big" hidden><b>Continuer</b><span></span></button>
+      <button id="bParis" class="big">Paris en liberté</button>
+      <button id="bNiv" aria-expanded="false" aria-controls="niv">Choisir un niveau</button>
+      <button id="bSet">Réglages et commandes</button>
+      <button id="bSon" class="son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="x" d="M3 3l18 18"/></svg><span>Musique</span></button>
+    </nav>
+    <div id="niv" hidden></div>
+  </div>
+</main>
+
+<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="panH"><div class="box">
+  <h2 id="panH">Pause</h2>
+  <div class="row haut"><button id="bBack" class="big">Reprendre</button><button id="bCarn">Carnet de bêtises</button><button id="bJour">Lire Le Chat Déchaîné</button><button id="bHome" class="big">Accueil : choisir un niveau</button><button id="bUnst">Je suis coincée : revenir en lieu sûr</button><button id="bReset">Recommencer à zéro</button></div>
+  <section id="carnet" hidden><h3>Carnet de bêtises <b id="carnetN"></b></h3><ul id="carnetL"></ul></section>
+  <section class="cols">
+    <div>
+      <h3>Commandes</h3>
+      <dl id="keys"></dl>
+    </div>
+    <div>
+      <h3>Qualité d'image</h3>
+      <div id="qual" class="row"></div>
+      <h3><label for="vVol">Volume</label></h3><input id="vVol" type="range" min="0" max="1" step=".05">
+      <h3><label for="vMus">Musique</label></h3><input id="vMus" type="range" min="0" max="1" step=".05">
+      <div id="vibR" hidden><h3>Manette</h3><button id="bVib">Vibrations activées</button></div>
+      <h3><label for="vSen">Sensibilité de la caméra</label></h3><input id="vSen" type="range" min=".3" max="2.2" step=".1">
+      <h3 id="hRad">Radio</h3><div id="vRad" class="row" role="group" aria-labelledby="hRad"></div>
+      <h3 id="hCha">Vroom et Chlibidi</h3><div id="vCha" class="row" role="group" aria-labelledby="hCha"></div>
+      <h3 id="hAur">Voix d'Aurélien</h3><div id="vAur" class="row" role="group" aria-labelledby="hAur"></div>
+    </div>
+  </section>
+  <p id="stats"></p>
+  <details id="cred"><summary>Crédits</summary><p>Chats : d'après « Ragdoll Cat » de <a href="https://github.com/lin-pycom/ragdoll-pet" target="_blank" rel="noopener">lin-pycom</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, modifié. Passants et mouvements captés : Microsoft Rocketbox (MIT). Marques citées pour se repérer, sans lien avec leurs propriétaires. Arbres, véhicules et mobilier : adaptés de bike-lisbon, drcollect (MIT). Textures : Poly Haven et ambientCG (CC0). Plan de Paris : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) et <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>, relief Terrain Tiles (Mapzen, AWS). Devantures et immeubles du quartier Archereau : redessinés d’après les photos de rue de <a href="https://panoramax.fr" target="_blank" rel="noopener">Panoramax</a> (IGN, immergis et contributeurs), aucune photo n’est intégrée. Miaous : enregistrements de TRNGLE et ignotus (CC BY 3.0), secondbody et klangstrand (CC BY 4.0), mudflea2, felipeborges, videog et Zabuhailo (CC0) sur Freesound, retravaillés. Voix des passants : synthèse <a href="https://huggingface.co/kyutai/tts-1.6b-en_fr" target="_blank" rel="noopener">Kyutai TTS 1.6B</a> (CC BY 4.0), avec des voix de <a href="https://huggingface.co/kyutai/tts-voices" target="_blank" rel="noopener">CML-TTS et Unmute</a> (CC BY 4.0 et CC0), retravaillées ; quelques répliques avec Supertonic 3 de Supertone Inc. (OpenRAIL-M). Voix de Vroom, de Chlibidi, des autres animaux et de la radio : voix de synthèse (IA) inventées avec <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a> (Apache 2.0). Chansons de la radio : paroles écrites pour le jeu, chantées par une IA, <a href="https://github.com/ace-step/ACE-Step-1.5" target="_blank" rel="noopener">ACE-Step</a> (MIT). Musique originale jouée avec GeneralUser GS de S. Christian Collins. Moteur : three.js (MIT). Textes complets dans LICENCES.txt.</p></details>
+</div></div>
+
+<div id="cahier" hidden role="dialog" aria-modal="true" aria-labelledby="cahierT"><div class="cp"><header><h2 id="cahierT">Carnet de bêtises</h2><b id="cahierN"></b><button id="cahierX" type="button">Fermer</button></header><p>Chaque bêtise réussie rapporte cinq sardines. Elles se font toutes à Paris en liberté, et la plupart dans le parc aussi.</p><ul id="cahierL"></ul></div></div>
+<div id="etapes" hidden></div><div id="choix" role="dialog" aria-label="Choix" hidden></div>
+<div id="end" hidden><div class="in"><h2>Fin</h2><p id="endT"></p><p class="cr" id="endS"></p><div class="row"><button id="bAgain" class="big">Rejouer</button><button id="bTit">Retour à l'écran titre</button></div></div></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
